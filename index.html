@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#17130f"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta property="og:title" content="Nina e os doze ratos"><meta property="og:description" content="Há doze ratos e três gatos escondidos pela casa. Encontra-os com o focinho.">
 <meta property="og:image" content="https://corceiropt.github.io/jogo-da-nina/capa.jpg"><meta property="og:type" content="website">
-<link rel="icon" href="icone.png"><link rel="apple-touch-icon" href="icone.png"><link rel="manifest" href="manifest.json"><link rel="stylesheet" href="estilo.css">
+<link rel="icon" href="icone.png"><link rel="apple-touch-icon" href="icone.png"><link rel="manifest" href="manifest.json"><link rel="stylesheet" href="estilo.css?v=2">
 </head>
 <body data-ecra="carrega">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -20,6 +20,7 @@
 <symbol id="i-ladra" viewBox="0 0 40 34"><path d="M2 12c2-6 8-9 13-7l9 4c2 1 2 4 0 5l-11 2 9 5c2 1 1 4-1 4l-6 1c-3 5-9 5-13 1z"/><circle cx="12" cy="10.500" r="1.800" fill="var(--furo,#ce3)"/><g stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M29 11l6-4M31 17h7M29 23l6 4"/></g></symbol>
 <symbol id="i-som" viewBox="0 0 30 26"><path d="M3 9h6l8-6v20l-8-6H3z"/><path class="ondas" d="M21 8a7 7 0 0 1 0 10M24.500 4.500a12 12 0 0 1 0 17" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"/><path class="corte" d="M21 9l7 8M28 9l-7 8" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"/></symbol>
 <symbol id="i-pausa" viewBox="0 0 24 24"><rect x="5" y="3" width="5" height="18" rx="1.500"/><rect x="14" y="3" width="5" height="18" rx="1.500"/></symbol>
+<symbol id="i-robo" viewBox="0 0 32 26"><circle cx="16" cy="13" r="11.500"/><circle cx="16" cy="13" r="4.200" fill="none" stroke="var(--furo,#fffdf8)" stroke-width="2"/><path d="M12 4.800a9 9 0 0 1 8 0" fill="none" stroke="var(--furo,#fffdf8)" stroke-width="2" stroke-linecap="round"/></symbol>
 </defs></svg>
 <canvas id="tela" aria-label="A casa vista pelos olhos da Nina"></canvas>
 
@@ -46,12 +47,13 @@
   <dt><svg><use href="#i-gato"/></svg></dt><dd><b>2 gatos, 10 pontos cada.</b> Dormem em sofás, camas e bancos.</dd>
   <dt class="ouro"><svg><use href="#i-gato"/></svg></dt><dd><b>O gato fantasma, 20 pontos.</b> É preto e esconde-se muito bem. Ouve o guizo.</dd>
   <dt class="bola"><b>×5</b></dt><dd><b>Depressa vale mais.</b> Enquanto a roda não esvazia, cada achado multiplica até 5 vezes.</dd>
-  <dt><svg><use href="#i-osso"/></svg></dt><dd><b>3 ossos.</b> Se o tempo acaba, um osso compra mais 45 segundos.</dd></dl>
+  <dt><svg><use href="#i-osso"/></svg></dt><dd><b>3 ossos.</b> Se o tempo acaba, um osso compra mais 45 segundos.</dd>
+  <dt class="lume"><svg><use href="#i-robo"/></svg></dt><dd><b>O Dreame, a partir do nível 5.</b> Anda a limpar, cada vez mais rápido. Se lhe tocas, perdes 5 a 10 pontos.</dd></dl>
   <p class="so-rato">Rato para olhar, W A S D ou setas para andar, Shift para ir devagar. Espaço fareja o rato mais perto, F ladra e fá-los sair de debaixo dos móveis.</p>
   <p class="so-toque">Polegar esquerdo para andar, direito para olhar. Farejar mostra o rato mais perto, ladrar fá-los sair de debaixo dos móveis.</p>
   <button id="ajuda-volta" class="forte">Percebido</button></section>
 
-<section id="cartaz" class="ecra centro" hidden><div class="ficha"><div class="num">Nível <b id="c-n">1</b> de 10</div><h2 id="c-nome"></h2><p id="c-dica"></p><p id="c-ajuda" hidden><span class="so-rato">Olha com o rato, anda com W A S D. Espaço fareja, F ladra.</span><span class="so-toque">Polegar esquerdo anda, direito olha.</span></p><div class="conta"><span><svg><use href="#i-rato"/></svg>12</span><span><svg><use href="#i-gato"/></svg>3</span><span id="c-tempo"></span></div><button id="c-vai" class="forte">Vai, Nina!</button></div></section>
+<section id="cartaz" class="ecra centro" hidden><div class="ficha"><div class="num">Nível <b id="c-n">1</b> de 10</div><h2 id="c-nome"></h2><p id="c-dica"></p><p id="c-ajuda" hidden><span class="so-rato">Olha com o rato, anda com W A S D. Espaço fareja, F ladra.</span><span class="so-toque">Polegar esquerdo anda, direito olha.</span></p><div class="conta"><span><svg><use href="#i-rato"/></svg>12</span><span><svg><use href="#i-gato"/></svg>3</span><span id="c-robo" hidden><svg><use href="#i-robo"/></svg><b id="c-multa"></b></span><span id="c-tempo"></span></div><button id="c-vai" class="forte">Vai, Nina!</button></div></section>
 
 <section id="pausa" class="ecra centro" hidden><div class="ficha"><h2>Pausa</h2><p>A Nina aproveita para se coçar.</p><button id="s-volta" class="forte">Continuar</button><div class="par"><button id="s-repete">Do princípio</button><button id="s-sai">Sair</button></div></div></section>
 
@@ -61,6 +63,6 @@
   <div class="menu"><form id="f-form"><label for="f-nome">Entraste na tabela! Como te chamas?</label><div class="par"><input id="f-nome" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Nome"><button class="forte">Gravar</button></div></form><p id="f-sem">Desta vez não chega para a tabela.</p><button id="f-outra">Jogar outra vez</button></div></section>
 
 <section id="tabela" class="ecra folha" hidden><h2>Pontuações máximas</h2><ol id="t-linhas"></ol><p class="nota">Guardadas neste aparelho.</p><button id="t-volta" class="forte">Voltar</button></section>
-<script type="module" src="js/jogo.js"></script>
+<script type="module" src="js/jogo.js?v=2"></script>
 </body>
 </html>

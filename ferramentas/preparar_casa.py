@@ -36,6 +36,7 @@ for no in cena.graph.nodes_geometry:
     par = np.unique(np.column_stack([qv, np.round(FR * 50).astype(int)]), axis=0, return_index=True)[1]     # cada direção conta uma vez por canto
     FNo = np.stack([np.bincount(qv[par], FR[par, k], qv.max() + 1) for k in range(3)], 1)[qv]; FNo = (FNo / np.maximum(np.linalg.norm(FNo, axis=1, keepdims=True), 1e-9)).reshape(-1, 3, 3)
     ordem_mat[peca] = ordem_mat.get(peca, -1) + 1; P = P + FNo * (.0016 * min(ordem_mat[peca], 5) + (.005 if peca in REV else 0))
+    if peca == 'dreame': o_ = OBJ[peca]['centro']; rr = np.hypot(P[:, :, 0] - o_[0] / 100, P[:, :, 2] - o_[1] / 100 - .057); P[(rr.max(1) < .178) & (P[:, :, 1].max(1) < .135) & (P[:, :, 1].min(1) > .005)] = 0   # o robô anda: é desenhado pelo jogo, aqui fica só a base
     uv = np.zeros((len(P), 3, 2)); tex = -1; c = np.ones(3)
     if m.baseColorTexture is not None:
         if mn not in texturas:

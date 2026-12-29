@@ -44,3 +44,6 @@ dl{display:grid;grid-template-columns:52px 1fr;gap:12px 14px;align-items:center}
 @keyframes sobe{0%{opacity:0;scale:.5}15%{opacity:1;scale:1.150}25%{scale:1}100%{opacity:0;translate:0 -110px}}
 body:not([data-ecra=joga]) .acao,body:not([data-ecra=joga]) #botoes-topo{display:none}
 @media(prefers-reduced-motion:reduce){.balao{animation-duration:1.300s;translate:none}#aviso{transition:none}}
+/* o Dreame */
+dt.lume{background:#ff5a3c;color:var(--preto);--furo:#ff5a3c}#c-robo{color:var(--rato)}#c-robo b{font-weight:800}.balao.multa{color:#ff7a5c}#p-linhas b.multa{color:#ff7a5c}
+#h-pontos.perde{animation:perde .7s}@keyframes perde{0%,60%{color:#ff7a5c}20%{translate:-5px 0}40%{translate:5px 0}}@media(prefers-reduced-motion:reduce){#h-pontos.perde{animation:none}}

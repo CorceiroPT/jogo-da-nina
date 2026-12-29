@@ -1,22 +1,22 @@
 import * as T from '../bibliotecas/three.module.min.js';
 import { lerMapa, comprimento } from './mapa.js';
-import { lerCasa, ceu, U } from './casa.js';
-import { fazNina, fazFocinho, fazRato, fazGato, GATOS } from './bichos.js';
-import { NIVEIS, PONTOS, RITMO, OSSOS, SEGUNDOS_POR_OSSO } from './niveis.js';
+import { lerCasa, ceu, U } from './casa.js?v=2';
+import { fazNina, fazFocinho, fazRato, fazGato, fazRobo, GATOS } from './bichos.js?v=2';
+import { NIVEIS, PONTOS, RITMO, OSSOS, SEGUNDOS_POR_OSSO } from './niveis.js?v=2';
 import { lista, entra, junta, preferencias } from './placar.js';
 import { controlos } from './controlos.js';
-import { som } from './som.js';
+import { som } from './som.js?v=2';
 
-const $ = s => document.querySelector(s), { hypot, sin, cos, atan2, min, max, PI, random, floor, ceil } = Math, calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = s => document.querySelector(s), { hypot, sin, cos, atan2, min, max, abs, PI, random, floor, ceil } = Math, calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const tela = $('#tela'), R = new T.WebGLRenderer({ canvas: tela, antialias: true, powerPreference: 'high-performance' }); R.outputColorSpace = T.LinearSRGBColorSpace; R.autoClear = false;
 const cena = new T.Scene(), cam = new T.PerspectiveCamera(74, 1, .02, 90); cena.add(cam);
 const cenaF = new T.Scene(), camF = new T.PerspectiveCamera(62, 1, .01, 5);
-let mapa, casa, rua, nina, focinho, ultS = -1, ultV = 0; const vista = { modo: 'carrega' };
+let mapa, casa, rua, robo, nina, focinho, ultS = -1, ultV = 0; const vista = { modo: 'carrega' };
 const ctr = controlos(tela, $('#manipulo'));
 
 // ---------- estado de um jogo
 let J = null; // { nivel, pontos, ossos, tempo, desde, ratos, gatos, ... }
-const eu = { x: 0, z: 0, olho: .5, vx: 0, vz: 0, passo: 0, vel: 0, toque: 0, cheira: 0, faro: 0, ladra: 0 };
+const eu = { x: 0, z: 0, olho: .5, vx: 0, vz: 0, passo: 0, vel: 0, toque: 0, cheira: 0, faro: 0, ladra: 0, choque: 0 };
 const luz = new T.Vector3(), v3 = new T.Vector3();
 const nv = () => NIVEIS[J.nivel - 1];
 
@@ -30,7 +30,7 @@ const FX = (() => {
   return { m, poe, limpa: () => viv.forEach(e => e.v = 0), rebenta: (x, y, z, cor, n = 16, f = 1) => { for (let i = 0; i < n; i++) { const a = random() * 2 * PI, q = (.4 + random() * .9) * f; poe(x, y, z, { vx: cos(a) * q, vz: sin(a) * q, vy: .6 + random() * 1.5 * f, g: 3.4, dur: .5 + random() * .5, t: .025 + random() * .035, cor }); } },
     anda: dt => { for (let i = 0; i < N; i++) { const e = viv[i]; if (e.v <= 0) { s[i] = 0; continue; } if (e.espera > 0) { e.espera -= dt; s[i] = 0; continue; } e.v -= dt / e.dur; e.vy -= e.g * dt; e.x += e.vx * dt; e.y = max(.02, e.y + e.vy * dt); e.z += e.vz * dt; p[i * 3] = e.x; p[i * 3 + 1] = e.y; p[i * 3 + 2] = e.z; c[i * 4] = e.cor[0]; c[i * 4 + 1] = e.cor[1]; c[i * 4 + 2] = e.cor[2]; c[i * 4 + 3] = max(0, min(1, e.v * 2)); s[i] = e.t; } for (const a in g.attributes) g.attributes[a].needsUpdate = true; } };
 })();
-const BOLA = [.80, .93, .20], OURO = [1, .80, .22], ROSAS = [1, .45, .55];
+const BOLA = [.80, .93, .20], OURO = [1, .80, .22], ROSAS = [1, .45, .55], LUME = [1, .36, .22];
 
 // ---------- ratos
 function novoRato(i) {
@@ -48,6 +48,7 @@ function esconderijo(b, longe) { // escolhe para onde fugir: longe da Nina e, se
 function andaRato(b, dt, t) {
   const N = nv(), dx = b.x - eu.x, dz = b.z - eu.z, d = hypot(dx, dz); b.pensa -= dt; b.guincha -= dt; b.susto = max(0, (b.susto || 0) - dt);
   if (b.pensa <= 0) { b.pensa = .18 + random() * .15; const ve = d < N.ve && (d < .5 || mapa.livre(b.x, b.z, eu.x, eu.z, mapa.tapa, false)); if (ve && b.viu <= 0) { const p = esconderijo(b, 3.2); if (p) { vai(b, ...p, mapa.rato); b.foge = 2.2; b.viu = 1.1 + random() * .8; if (d < 2.5) som.guincho(max(.2, 1 - d / 4), lado(b)); } } }
+  const A = J.robo; if (A && !(b.desvia > t) && hypot(A.x - b.x, A.z - b.z) < .55) { const p = esconderijo(b, 2.5); b.desvia = t + 1.2; if (p) { vai(b, ...p, mapa.rato); b.foge = 1.2; } } // sai da frente do Dreame
   b.viu -= dt; b.foge = max(0, (b.foge || 0) - dt);
   if (b.cam) { const alvo = b.foge > 0 ? N.rato * (b.susto ? 1.15 : 1) : min(.75, N.rato * .55); b.v += (alvo - b.v) * min(1, dt * 7); if (segue(b, b.v, dt)) { b.v = 0; b.espera = N.para * (.5 + random()); } }
   else { b.v = 0; b.espera -= dt; if (b.espera <= 0) { b.espera = 1; let p; if (random() < N.esconde) p = esconderijo(b, 3); else for (let i = 0; i < 12; i++) { const q = mapa.acaso(mapa.nina); if (hypot(q[0] - b.x, q[1] - b.z) < 4.5) { p = q; break; } } if (p) vai(b, ...p, mapa.rato); } }
@@ -76,6 +77,37 @@ function andaGato(g, dt, t) {
   g.o.position.set(g.x, g.y, g.z); g.o.rotation.y = g.rumo; g.o.anima(t, g.v, g.f); casa.luzEm(g.x, g.z, g.o.mat.uniforms.uLuz.value);
 }
 
+// ---------- o Dreame (a partir do nível 5)
+const DOCA = [7.954, 8.33], BASE = [7.95, 8.80]; let pista; // onde cabe: 18 cm de folga e com ligação à base
+function pistaRobo() {
+  const { nx, nz } = mapa, n = nx * nz, ok = new Uint8Array(n), c = mapa.celula, p = mapa.pertoDe(mapa.nina, ...BASE), f = [floor(p[1] / c) * nx + floor(p[0] / c)]; ok[f[0]] = 1;
+  while (f.length) { const k = f.pop(); for (const v of [k + 1, k - 1, k + nx, k - nx]) if (v >= 0 && v < n && !ok[v] && mapa.nina[v] && mapa.dist[v] >= 18) { ok[v] = 1; f.push(v); } } return ok;
+}
+function novoRobo() { pista ??= pistaRobo(); robo ??= fazRobo(); cena.add(robo); return { o: robo, x: DOCA[0], z: DOCA[1], rumo: 0, cam: [DOCA, mapa.pertoDe(pista, ...BASE)], k: 1, v: 0, espera: 0, bate: 0, ouviu: false }; }
+function dormeRobo(b) { b.o.position.set(b.x, .01, b.z); b.o.rotation.y = 0; b.o.anima(0, 0, 0); casa.luzEm(...BASE, b.o.mat.uniforms.uLuz.value); } // até ao nível 4 fica a carregar
+function andaRobo(b, dt, t) {
+  const N = nv().robo, d = hypot(b.x - eu.x, b.z - eu.z); b.espera -= dt; b.bate = max(0, b.bate - dt); let anda = 0;
+  if (!b.cam) { if (b.espera <= 0) { b.espera = .6; let p = random() < N.procura ? mapa.pertoDe(pista, eu.x, eu.z, 1.5) : null; if (!p) for (let i = 0; i < 20; i++) { p = mapa.acaso(pista); if (hypot(p[0] - b.x, p[1] - b.z) > 2) break; } if (p) vai(b, ...p, pista); } }
+  else if (b.bate <= 0) {
+    const p = b.cam[b.k]; if (!p) { b.cam = null; b.espera = .25 + random() * .5; } else {
+      const dx = p[0] - b.x, dz = p[1] - b.z, l = hypot(dx, dz); if (l < .02) b.k++; else {
+        const e = (atan2(dx, dz) - b.rumo + PI * 5) % (2 * PI) - PI, g = (3 + N.vel * 2.4) * dt; b.rumo += max(-g, min(g, e)); // vira no sítio e só depois arranca, como o verdadeiro
+        if (abs(e) < .12 + N.vel * .08) { anda = N.vel; if (J.gatos.some(q => q.y < .1 && !q.cam && hypot(q.x - b.x, q.z - b.z) < .42 && (q.x - b.x) * dx + (q.z - b.z) * dz > 0)) { b.cam = null; b.espera = .3; anda = 0; } } // desvia-se dos gatos
+        b.v += (anda - b.v) * min(1, dt * 6); if (b.cam && anda) { const f = min(l, b.v * dt); b.x += dx / l * f; b.z += dz / l * f; }
+      } } }
+  if (!anda) b.v *= max(0, 1 - dt * 10);
+  if (!b.ouviu && d < 3) { b.ouviu = true; aviso('Cuidado com o Dreame! Não lhe toques.'); }
+  som.motor(d < 6 ? (1 - d / 6) ** 1.6 : 0, lado(b), N.vel * (.5 + .5 * min(1, b.v)));
+  b.o.position.set(b.x, b.z < 8.5 ? .01 : 0, b.z); b.o.rotation.y = b.rumo; b.o.anima(t, b.v, b.bate); casa.luzEm(b.x, b.z, b.o.mat.uniforms.uLuz.value);
+}
+function tocaRobo(b, dt) {
+  eu.choque = max(0, eu.choque - dt); const dx = eu.x - b.x, dz = eu.z - b.z, d = hypot(dx, dz) || 1, nx = eu.x - sin(ctr.yaw) * .30, nz = eu.z - cos(ctr.yaw) * .30;
+  if (eu.choque > 0 || (d > .31 && hypot(nx - b.x, nz - b.z) > .19)) return;
+  const p = min(J.pontos, nv().robo.multa); J.pontos -= p; J.ganho.robo -= p; J.choques++; eu.choque = 2; eu.toque = 1; eu.vx = dx / d * 4.2; eu.vz = dz / d * 4.2; b.bate = 1.1; b.cam = null; b.espera = 1.2; b.v = 0; // a Nina dá um salto para trás e tem 2 s de descanso
+  b.ouviu = true; $('#aviso').classList.remove('on'); som.choque(); FX.rebenta(b.x + dx / d * .16, .12, b.z + dz / d * .16, LUME, 18, .8); if (navigator.vibrate) try { navigator.vibrate([60, 40, 90]); } catch { /* sem vibração */ }
+  balao(p ? `−${p}` : 'Ui!', 'Dreame', 'multa'); desenhaHud(); const h = $('#h-pontos'); h.classList.remove('perde'); void h.offsetWidth; h.classList.add('perde');
+}
+
 // ---------- pontuação
 const vezes = () => RITMO.find(([s]) => J.desde < s)?.[1] ?? 1;
 function achou(tipo, x, y, z) {
@@ -93,7 +125,7 @@ function toca() {
 function andaNina(dt, t) {
   ctr.le(dt); const s = sin(ctr.yaw), c = cos(ctr.yaw), baixo = mapa.em(mapa.baixo, eu.x, eu.z), vm = (baixo ? 1.9 : 3.3) * (ctr.corre ? 1 : .5), ax = (c * ctr.x - s * ctr.y) * vm, az = (-s * ctr.x - c * ctr.y) * vm, k = min(1, dt * 11);
   eu.vx += (ax - eu.vx) * k; eu.vz += (az - eu.vz) * k; const x0 = eu.x, z0 = eu.z, n = max(1, ceil(hypot(eu.vx, eu.vz) * dt / .04)), r = .145;
-  for (let i = 0; i < n; i++) { const px = eu.x, pz = eu.z; let x = px + eu.vx * dt / n, z = pz + eu.vz * dt / n; for (let j = 0; j < 4; j++) { const f = mapa.folga(x, z); if (f >= r) break; let gx = mapa.folga(x + .03, z) - mapa.folga(x - .03, z), gz = mapa.folga(x, z + .03) - mapa.folga(x, z - .03); const l = hypot(gx, gz); if (l < 1e-5) break; x += gx / l * (r - f + .002); z += gz / l * (r - f + .002); } if (mapa.folga(x, z) >= r - .03 && hypot(x - px, z - pz) < .12) { eu.x = x; eu.z = z; } else break; }
+  for (let i = 0; i < n; i++) { const px = eu.x, pz = eu.z; let x = px + eu.vx * dt / n, z = pz + eu.vz * dt / n; for (let j = 0; j < 4; j++) { const f = mapa.folga(x, z); if (f >= r) break; let gx = mapa.folga(x + .03, z) - mapa.folga(x - .03, z), gz = mapa.folga(x, z + .03) - mapa.folga(x, z - .03); const l = hypot(gx, gz); if (l < 1e-5) break; x += gx / l * (r - f + .002); z += gz / l * (r - f + .002); } if (mapa.folga(x, z) >= r - .03 && hypot(x - px, z - pz) < .12 && mapa.pertoDe(mapa.nina, x, z, .05)) { eu.x = x; eu.z = z; } else break; }
   const v = dt > 0 ? hypot(eu.x - x0, eu.z - z0) / dt : 0; eu.vel += (v - eu.vel) * min(1, dt * 10); const pa = eu.passo; eu.passo += dt * (4 + eu.vel * 3.6) * min(1, eu.vel * 2); if (floor(pa / PI) !== floor(eu.passo / PI) && eu.vel > .4) som.pata(min(1, eu.vel / 3));
   eu.olho += ((baixo ? .285 : .50) - eu.olho) * min(1, dt * 9); eu.toque = max(0, eu.toque - dt * 4); eu.cheira = max(0, eu.cheira - dt); eu.faro = max(0, eu.faro - dt); eu.ladra = max(0, eu.ladra - dt);
   const b = calmo ? 0 : min(1, eu.vel / 3); cam.position.set(eu.x, eu.olho + sin(eu.passo * 2) * .010 * b, eu.z); cam.rotation.set(ctr.pitch, ctr.yaw, sin(eu.passo) * .006 * b, 'YXZ');
@@ -115,20 +147,20 @@ function ladra() {
 function luzes(N) {
   U.uDia.value.set(...N.dia); U.uNoite.value.set(...N.noite); U.uLuzes.value = N.luzes; U.uArvore.value = N.arvore; U.uLant.value = N.lanterna; rua.pinta(N.ceu);
 }
-function limpa() { for (const b of [...(J?.ratos ?? []), ...(J?.gatos ?? [])]) cena.remove(b.o); pedidos.length = 0; FX.limpa(); }
+function limpa() { for (const b of [...(J?.ratos ?? []), ...(J?.gatos ?? []), ...(robo ? [{ o: robo }] : [])]) cena.remove(b.o); som.motor(0); pedidos.length = 0; FX.limpa(); }
 function comeca(nivel = 1, pontos = 0, ossos = OSSOS) { limpa(); J = { nivel, pontos, ossos }; preparaNivel(); }
 function preparaNivel() {
-  limpa(); const N = nv(); Object.assign(J, { tempo: N.tempo, desde: 0, ratos: [], gatos: [], vistos: [], apanhados: 0, ganho: { rato: 0, gato: 0, especial: 0 }, sala: -1, pista: 0, raio: 4, faro0: 1, t0: J.pontos });
-  const p = mapa.pertoDe(mapa.nina, ...mapa.inicio, 3); Object.assign(eu, { x: p[0], z: p[1], vx: 0, vz: 0, vel: 0, faro: 0, ladra: 0, toque: 0, cheira: 0, olho: .3 }); ctr.yaw = 0; ctr.pitch = -.05; luzes(N);
-  for (let i = 0; i < 12; i++) J.ratos.push(novoRato(i)); for (let i = 0; i < 3; i++) J.gatos.push(novoGato(i)); preferencias.poe('jogo', { nivel: J.nivel, pontos: J.pontos, ossos: J.ossos });
-  nina.visible = false; vista.modo = 'cartaz'; andaNina(0, 0); desenhaHud(); ultS = -1; ultV = 0; hud(0); som.musica(0);
-  mostra('cartaz'); $('#c-n').textContent = J.nivel; $('#c-nome').textContent = N.nome; $('#c-dica').textContent = N.dica; $('#c-tempo').textContent = relogio(N.tempo); $('#c-ajuda').hidden = J.nivel > 1;
+  limpa(); const N = nv(); Object.assign(J, { tempo: N.tempo, desde: 0, ratos: [], gatos: [], vistos: [], apanhados: 0, robo: null, choques: 0, ganho: { rato: 0, gato: 0, especial: 0, robo: 0 }, sala: -1, pista: 0, raio: 4, faro0: 1, t0: J.pontos });
+  const p = mapa.pertoDe(mapa.nina, ...mapa.inicio, 3); Object.assign(eu, { x: p[0], z: p[1], vx: 0, vz: 0, vel: 0, faro: 0, ladra: 0, toque: 0, cheira: 0, choque: 0, olho: .3 }); ctr.yaw = 0; ctr.pitch = -.05; luzes(N);
+  for (let i = 0; i < 12; i++) J.ratos.push(novoRato(i)); for (let i = 0; i < 3; i++) J.gatos.push(novoGato(i)); J.robo = novoRobo(); if (!N.robo) { dormeRobo(J.robo); J.robo = null; } preferencias.poe('jogo', { nivel: J.nivel, pontos: J.pontos, ossos: J.ossos });
+  nina.visible = false; vista.modo = 'cartaz'; andaNina(0, 0); desenhaHud(); ultS = -1; ultV = 0; if (J.robo) dormeRobo(J.robo); hud(0); som.musica(0);
+  mostra('cartaz'); $('#c-n').textContent = J.nivel; $('#c-nome').textContent = N.nome; $('#c-dica').textContent = N.dica; $('#c-tempo').textContent = relogio(N.tempo); $('#c-ajuda').hidden = J.nivel > 1; $('#c-robo').hidden = !N.robo; if (N.robo) $('#c-multa').textContent = `−${N.robo.multa}`;
 }
 function joga() { som.acorda(); som.clique(); mostra(null); vista.modo = 'joga'; som.musica(J.nivel); ctr.prende(); }
-function pausa() { if (vista.modo !== 'joga') return; vista.modo = 'pausa'; ctr.solta(); som.musica(0); mostra('pausa'); }
+function pausa() { if (vista.modo !== 'joga') return; vista.modo = 'pausa'; som.motor(0); ctr.solta(); som.musica(0); mostra('pausa'); }
 function passou() {
-  vista.modo = 'passou'; ctr.solta(); som.musica(0); som.nivel(); const resto = ceil(J.tempo), bonus = floor(resto / 3); J.pontos += bonus; const g = J.ganho;
-  setTimeout(() => { limpa(); poeNina(); $('#p-titulo').textContent = J.nivel === NIVEIS.length ? 'Casa sem ratos!' : `Nível ${J.nivel} limpo!`; const l = [['12 ratos', g.rato], [`${J.vistos.filter(v => v < 2).length} de 2 gatos`, g.gato], [J.vistos.includes(2) ? 'Gato fantasma' : 'O gato fantasma escapou', g.especial], [`Sobraram ${resto} s`, bonus]]; $('#p-linhas').replaceChildren(...l.map(([a, b]) => { const d = document.createElement('div'), x = document.createElement('span'), y = document.createElement('b'); x.textContent = a; y.textContent = '+' + b; d.append(x, y); return d; })); $('#p-total').textContent = J.pontos; $('#p-segue').textContent = J.nivel === NIVEIS.length ? 'Ver a pontuação' : `Nível ${J.nivel + 1}`; mostra('passou'); if (J.nivel < NIVEIS.length) preferencias.poe('jogo', { nivel: J.nivel + 1, pontos: J.pontos, ossos: J.ossos }); }, 900);
+  vista.modo = 'passou'; som.motor(0); ctr.solta(); som.musica(0); som.nivel(); const resto = ceil(J.tempo), bonus = floor(resto / 3); J.pontos += bonus; const g = J.ganho;
+  setTimeout(() => { limpa(); poeNina(); $('#p-titulo').textContent = J.nivel === NIVEIS.length ? 'Casa sem ratos!' : `Nível ${J.nivel} limpo!`; const l = [['12 ratos', g.rato], [`${J.vistos.filter(v => v < 2).length} de 2 gatos`, g.gato], [J.vistos.includes(2) ? 'Gato fantasma' : 'O gato fantasma escapou', g.especial], [`Sobraram ${resto} s`, bonus]]; if (J.choques) l.push([J.choques === 1 ? '1 toque no Dreame' : `${J.choques} toques no Dreame`, g.robo]); $('#p-linhas').replaceChildren(...l.map(([a, b]) => { const d = document.createElement('div'), x = document.createElement('span'), y = document.createElement('b'); x.textContent = a; y.textContent = b < 0 ? `−${-b}` : '+' + b; if (b < 0) y.className = 'multa'; d.append(x, y); return d; })); $('#p-total').textContent = J.pontos; $('#p-segue').textContent = J.nivel === NIVEIS.length ? 'Ver a pontuação' : `Nível ${J.nivel + 1}`; mostra('passou'); if (J.nivel < NIVEIS.length) preferencias.poe('jogo', { nivel: J.nivel + 1, pontos: J.pontos, ossos: J.ossos }); }, 900);
 }
 function semTempo() {
   if (J.ossos > 0) { J.ossos--; J.tempo = SEGUNDOS_POR_OSSO; som.osso(); aviso(`Um osso por mais ${SEGUNDOS_POR_OSSO} segundos`); desenhaHud(); return; }
@@ -154,6 +186,7 @@ function mini(t) {
   const E = 11, W = mm.width = 154, H = mm.height = 187; if (!fundoM) { fundoM = document.createElement('canvas'); fundoM.width = W; fundoM.height = H; }
   const fx = fundoM.getContext('2d'); if (fundoM.sala !== J.sala) { fundoM.sala = J.sala; fx.clearRect(0, 0, W, H); mapa.divisoes.forEach((d, i) => { fx.beginPath(); d.contorno.forEach(([x, z], k) => fx[k ? 'lineTo' : 'moveTo'](x * E, z * E - 5)); fx.closePath(); fx.fillStyle = i === J.sala ? '#ccee33' : '#ffffffb8'; fx.fill(); }); }
   mx.drawImage(fundoM, 0, 0); if (J.pista > 0) { mx.fillStyle = '#c2331f'; for (const b of J.ratos) { mx.beginPath(); mx.arc(b.x * E, b.z * E - 5, 3.2 + sin(t * 8), 0, 7); mx.fill(); } }
+  if (J.robo) { mx.beginPath(); mx.arc(J.robo.x * E, J.robo.z * E - 5, 6, 0, 7); mx.fillStyle = '#17130f'; mx.fill(); mx.lineWidth = 2.5; mx.strokeStyle = '#ff5a3c'; mx.stroke(); }
   mx.save(); mx.translate(eu.x * E, eu.z * E - 5); mx.rotate(-ctr.yaw); mx.beginPath(); mx.moveTo(0, -8); mx.lineTo(6, 6); mx.lineTo(0, 3); mx.lineTo(-6, 6); mx.closePath(); mx.fillStyle = '#17130f'; mx.fill(); mx.lineWidth = 1.5; mx.strokeStyle = '#fff'; mx.stroke(); mx.restore();
 }
 function hud(t) {
@@ -169,9 +202,9 @@ addEventListener('resize', tamanho);
 function quadro(ms) {
   const t = ms / 1000, real = min(.25, t - ant), dt = min(.05, real); ant = t; U.uTempo.value = t; const m = vista.modo;
   if (m === 'carrega') return; media += (real * 1000 - media) * .05; if (--espera < 0 && document.visibilityState === 'visible') { if (media > 27 && dpr > .8) { dpr = max(.8, dpr * .82); tamanho(); espera = 90; } else espera = 40; }
-  if (J && pedidos.length) { const p = pedidos.shift(); if (J.ratos.includes(p.b) || J.gatos.includes(p.b)) { const c = mapa.caminho(p.b.x, p.b.z, p.x, p.z, p.cam); p.b.cam = c; p.b.k = 1; if (!c) { p.b.aSair = false; p.b.espera = .5; } } }
+  if (J && pedidos.length) { const p = pedidos.shift(); if (J.ratos.includes(p.b) || J.gatos.includes(p.b) || J.robo === p.b) { const c = mapa.caminho(p.b.x, p.b.z, p.x, p.z, p.cam); p.b.cam = c; p.b.k = 1; if (!c) { p.b.aSair = false; p.b.espera = .5; } } }
   if (m === 'joga') {
-    J.tempo -= dt; J.desde += dt; J.pista = max(0, J.pista - dt); andaNina(dt, t); for (const b of J.ratos) andaRato(b, dt, t); for (const g of J.gatos) andaGato(g, dt, t); toca();
+    J.tempo -= dt; J.desde += dt; J.pista = max(0, J.pista - dt); andaNina(dt, t); for (const b of J.ratos) andaRato(b, dt, t); for (const g of J.gatos) andaGato(g, dt, t); if (J.robo) { andaRobo(J.robo, dt, t); tocaRobo(J.robo, dt); } toca();
     if (vista.modo === 'joga') { hud(t); if (J.tempo <= 0) semTempo(); }
     if (nv().trovoada) { J.raio -= dt; if (J.raio <= 0) { J.raio = 8 + random() * 7; J.clarao = 1; som.trovao(); } J.clarao = max(0, (J.clarao || 0) - dt * .8); U.uClarao.value = J.clarao ** 1.5 * (calmo ? .12 : .42); }
   } else U.uClarao.value = 0;

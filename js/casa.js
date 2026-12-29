@@ -36,7 +36,7 @@ void main(){ vec3 a=vCor;
 }`;
 
 export async function lerCasa(mapa, progresso) {
-  const r = await fetch('casa/casa.bin'); if (!r.ok) throw new Error('casa.bin ' + r.status);
+  const r = await fetch('casa/casa.bin?v=2'); if (!r.ok) throw new Error('casa.bin ' + r.status);
   const nv = mapa.vertices, ni = mapa.indices, total = ni * 4 + nv * (6 + 4 + 3 + 4 + 3 + 3 + 1), buf = new Uint8Array(total); let ja = 0;
   if (r.body?.getReader) { const l = r.body.getReader(); for (;;) { const { done, value } = await l.read(); if (done) break; buf.set(value, ja); ja += value.length; progresso(ja / total); } } else buf.set(new Uint8Array(await r.arrayBuffer()));
   let o = 0; const corta = (Tipo, n) => { const a = new Tipo(buf.buffer.slice(o, o + n * Tipo.BYTES_PER_ELEMENT)); o += n * Tipo.BYTES_PER_ELEMENT; return a; };

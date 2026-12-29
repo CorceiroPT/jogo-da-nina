@@ -21,9 +21,15 @@ const S = {
   osso: () => { const s = saida(.3);[659, 523, 392].forEach((f, i) => nota('triangle', [f, f * .97], .22, .6, s, i * .16)); },
   nivel: () => { const s = saida(.3);[0, 4, 7, 12, 7, 12, 16].forEach((h, i) => nota('square', [392 * 2 ** (h / 12)], .16, .3, s, i * .11)); },
   fim: () => { const s = saida(.3);[12, 7, 4, 0].forEach((h, i) => nota('triangle', [262 * 2 ** (h / 12)], .4, .6, s, i * .24)); },
+  choque: () => { const s = saida(.55); sopro(500, 120, .14, .9, s, 0, .8); nota('sine', [170, 60], .18, .9, s);[587, 466, 349].forEach((f, i) => nota('square', [f, f * .96], .14, .16, s, .10 + i * .13)); },
   trovao: () => { const s = saida(.8); sopro(420, 50, 2.6, .8, s, r(.25, .7), .5, 'lowpass'); }, clique: () => nota('triangle', [880, 1200], .06, .15, saida(1)),
 };
 for (const k in S) som[k] = (...a) => { if (ac && som.ligado && ac.state === 'running') S[k](...a); };
+// o motor do Dreame: um zumbido contínuo que cresce quando ele se aproxima
+let mt; som.motor = (v = 0, l = 0, vel = 1) => {
+  if (!ac || (!mt && v <= 0)) return; if (!mt) { const g = saida(0, .001), s = ac.createBufferSource(), f = ac.createBiquadFilter(), fs = ac.createGain(), p = ac.createStereoPanner?.(); if (p) { g.disconnect(); g.connect(p); p.connect(geral); } s.buffer = ruido; s.loop = true; f.type = 'bandpass'; f.Q.value = .9; f.frequency.value = 900; fs.gain.value = .8; s.connect(f); f.connect(fs); fs.connect(g); s.start(); const o = [1, 2.01].map((k, i) => { const o = ac.createOscillator(), h = ac.createGain(); o.type = i ? 'triangle' : 'sawtooth'; h.gain.value = i ? .22 : .10; o.connect(h); h.connect(g); o.start(); return [o, k]; }); mt = { g, p, f, o }; }
+  const t = agora(); mt.g.gain.setTargetAtTime(v * .30, t, .08); if (v <= 0) return; if (mt.p) mt.p.pan.setTargetAtTime(Math.max(-1, Math.min(1, l)), t, .08); mt.f.frequency.setTargetAtTime(700 + vel * 420, t, .1); for (const [o, k] of mt.o) o.frequency.setTargetAtTime((150 + vel * 62) * k, t, .1);
+};
 // música: um passeio de contrabaixo e xilofone que acelera com o nível
 const AC = [[0, 4, 7, 9], [9, 12, 16, 19], [5, 9, 12, 14], [7, 11, 14, 17]], M = { on: false, passo: 0, t: 0, nivel: 1 };
 som.musica = nivel => { M.on = !!nivel; if (nivel) M.nivel = nivel; if (ac) M.t = Math.max(M.t, agora() + .05); };

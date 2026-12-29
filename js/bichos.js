@@ -1,6 +1,6 @@
 // A Nina, os ratos e os gatos: feitos de elipsoides com pelo, sem ficheiros de fora.
 import * as T from '../bibliotecas/three.module.min.js';
-import { U, LUZ } from './casa.js';
+import { U, LUZ } from './casa.js?v=2';
 const { sin, cos, abs, max, min, PI, hypot } = Math, mis = (a, b, t) => a + (b - a) * t, lim = (v, a, b) => max(a, min(b, v));
 const hex = h => { const c = parseInt(h.slice(1), 16); return [c >> 16 & 255, c >> 8 & 255, c & 255].map(v => (v / 255) ** 2.2); };
 export const PRETO = hex('#1d1a1c'), BRANCO = hex('#f6f1ea'), ROSA = hex('#e79a98');
@@ -31,6 +31,8 @@ class Molde {
     return this;
   }
   tubo(pts, r0, r1, cor, seg = 6) { const f = typeof cor === 'function' ? cor : () => cor, cv = new T.CatmullRomCurve3(pts.map(p => new T.Vector3(...p))), g = new T.TubeGeometry(cv, 14, 1, seg), P = g.attributes.position, N = g.attributes.normal, I = g.index.array; for (const k of I) { const t = Math.floor(k / (seg + 1)) / 14, c = cv.getPointAt(min(1, t)), r = mis(r0, r1, t), q = [c.x + N.getX(k) * r, c.y + N.getY(k) * r, c.z + N.getZ(k) * r, N.getX(k), N.getY(k), N.getZ(k)]; this.poe(q, f(...q), 0); } return this; }
+  // roda um perfil de pontos [raio, altura] à volta do eixo vertical; cor(ângulo, troço) dá [r,g,b]
+  torno(perfil, cor, seg = 40, brilho = 0) { const f = typeof cor === 'function' ? cor : () => cor; for (let j = 0; j < perfil.length - 1; j++) { const [r0, y0] = perfil[j], [r1, y1] = perfil[j + 1], l = hypot(r1 - r0, y1 - y0) || 1, nr = (y0 - y1) / -l, ny = (r0 - r1) / l; for (let i = 0; i < seg; i++) { const a = i / seg * 2 * PI, b = (i + 1) / seg * 2 * PI, P = (u, r, y) => [sin(u) * r, y, cos(u) * r, sin(u) * nr, ny, cos(u) * nr], c = f((a + b) / 2, j), A = P(a, r0, y0), B = P(b, r0, y0), C = P(b, r1, y1), D = P(a, r1, y1); for (const Q of [A, B, C, A, C, D]) this.poe(Q, c, brilho); } } return this; }
   poe(P, c, b) { this.p.push(P[0], P[1], P[2]); this.n.push(P[3], P[4], P[5]); this.c.push(c[0], c[1], c[2], b); }
   malha(mat) { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(this.n, 3)); g.setAttribute('aCor', new T.Float32BufferAttribute(this.c, 4)); return new T.Mesh(g, mat); }
 }
@@ -106,5 +108,17 @@ export function fazGato(k) {
   const C = M.malha(mat), Cb = H.malha(mat); Cb.position.set(0, .215, .125); g.add(C, Cb); const pernas = [[-1, .085], [1, .085], [-1, -.12], [1, -.12]].map(([s, z]) => { const q = new Molde(); q.elipsoide([0, -.05, 0], [.020, .062, .022], a, { seg: 9, tufos: 90, pelo: .015, larg: .005 }); q.elipsoide([0, -.108, .010], [.021, .014, .029], d.especial ? a : BRANCO, { seg: 9 }); const m = q.malha(mat); m.position.set(s * .040, .118, z); g.add(m); return m; });
   const cauda = new T.Group(); cauda.position.set(0, .165, -.165); let pai = cauda; const seg = []; for (let i = 0; i < 6; i++) { const q = new Molde(); q.elipsoide([0, .024, 0], [.0155, .034, .0155], p && i % 2 ? r : a, { seg: 8, tufos: 60, pelo: .022, larg: .006, fluxo: [0, 1, 0] }); const e = new T.Group(); e.position.y = i ? .044 : 0; e.add(q.malha(mat)); pai.add(e); seg.push(e); pai = e; } g.add(cauda, sombra(.2)); g.mat = mat; g.scale.setScalar(1.12); g.info = d;
   g.anima = (t, v, f) => { const deit = v < .05; seg.forEach((e, i) => { e.rotation.x = deit ? (i ? .12 : -2.0) : (i ? .16 : -.55); e.rotation.z = sin(t * (deit ? 1.6 : 5) + i * .7 + f) * (deit ? .22 : .10) + (deit ? .32 : 0); }); pernas.forEach((m, i) => { m.rotation.x = deit ? (i < 2 ? -1.25 : 1.25) : sin(t * 13 * min(1.4, max(.6, v / 2)) + (i === 0 || i === 3 ? 0 : PI)) * .75; m.position.y = deit ? .035 : .118; }); const y = deit ? -.062 : 0; C.position.y = y; cauda.position.y = .165 + y - (deit ? .04 : 0); Cb.position.y = .215 + y + (deit ? 0 : sin(t * 13) * .004); Cb.rotation.y = deit ? sin(t * .6 + f) * .5 : 0; C.scale.y = 1 + (deit ? sin(t * 2 + f) * .015 : 0); };
+  return g;
+}
+// ---------- o Dreame: 35 cm de largo, torre no meio, escova de lado e luzes para se ver às escuras. A frente é +z
+export function fazRobo() {
+  const mat = material(), g = new T.Group(), M = new Molde(), E = new Molde(), L = new Molde(), corpo = new T.Group(), preto = hex('#26272b'), aro = hex('#3b3d43'), tampo = hex('#303238'), cobre = hex('#c08a5c'), luz = hex('#7fdcff');
+  M.torno([[.150, .012], [.172, .020], [.175, .034], [.175, .066], [.168, .078]], (a, j) => cos(a) > .15 && j > 0 ? aro : preto, 56); M.torno([[.168, .078], [.160, .082], [.152, .082]], cobre, 56, .6); M.torno([[.152, .082], [.06, .084], [0, .084]], tampo, 48, .55);
+  M.torno([[.047, .084], [.047, .104], [.042, .109], [0, .110]], (a, j) => j ? tampo : hex('#0c0c0e'), 30, .6); // torre
+  M.elipsoide([0, .047, .166], [.052, .013, .014], hex('#060607'), { brilho: .7, seg: 18 }); for (const s of [-1, 1]) { L.elipsoide([s * .031, .047, .177], [.0095, .0075, .006], hex('#f4fbff'), { brilho: 1, seg: 12 }); M.elipsoide([s * .135, .024, -.02], [.018, .024, .036], hex('#0c0c0e'), { seg: 10 }); }
+  L.elipsoide([0, .084, .095], [.030, .0035, .006], luz, { brilho: 1, seg: 14 }); L.torno([[.049, .0855], [.056, .0855]], luz, 34, 1);
+  for (let k = 0; k < 3; k++) { const a = k / 3 * 2 * PI; E.tubo([[0, 0, 0], [cos(a) * .04, -.003, sin(a) * .04], [cos(a + .25) * .085, -.006, sin(a + .25) * .085]], .0035, .006, hex('#8d9097'), 5); }
+  const escova = E.malha(mat), luzes = L.malha(mat); escova.position.set(-.115, .013, .115); corpo.add(M.malha(mat), luzes); g.add(corpo, escova, sombra(.27)); g.mat = mat;
+  g.anima = (t, v, choque) => { escova.rotation.y = -t * (v > .05 ? 16 : 5); corpo.position.y = sin(t * 47) * .0008 * min(1, v); corpo.rotation.z = choque > 0 ? sin(t * 40) * .05 * min(1, choque) : 0; luzes.visible = choque <= 0 || sin(t * 30) > 0; };
   return g;
 }
